@@ -37,18 +37,45 @@ describe("solicitarCartao", () => {
   // ==========================================
 
   describe("A. Validação da idade", () => {
-    test.todo(
-      "[CT-01] deve lançar erro de idade inválida para idade inferior a 18 anos"
-    );
-    test.todo(
-      "[CT-02] deve lançar erro de idade inválida para idade não inteira"
-    );
-    test.todo(
-      "[CT-03] não deve consultar a inadimplência quando a idade for inválida"
-    );
-    test.todo(
-      "[CT-04] deve prosseguir para a análise quando a idade for igual a 18 anos"
-    );
+    test("[CT-01] deve lançar erro de idade inválida para idade inferior a 18 anos", () => {
+      const solicitar = () => solicitarCartao("João Silva", 17, CPF, 5000);
+
+      expect(solicitar).toThrow(Error);
+      expect(solicitar).toThrow(/^Idade inválida$/);
+    });
+
+    test("[CT-02] deve lançar erro de idade inválida para idade não inteira", () => {
+      const solicitar = () => solicitarCartao("João Silva", 18.5, CPF, 5000);
+
+      expect(solicitar).toThrow(Error);
+      expect(solicitar).toThrow(/^Idade inválida$/);
+    });
+
+    test("[CT-03] não deve consultar a inadimplência quando a idade for inválida", () => {
+      // Exercita as duas causas de rejeição: inteira menor que 18 e não inteira.
+      expect(() => solicitarCartao("João Silva", 17, CPF, 5000)).toThrow(
+        /^Idade inválida$/
+      );
+      expect(() => solicitarCartao("João Silva", 18.5, CPF, 5000)).toThrow(
+        /^Idade inválida$/
+      );
+
+      expect(consultarInadimplencia).not.toHaveBeenCalled();
+    });
+
+    test("[CT-04] deve prosseguir para a análise quando a idade for igual a 18 anos", () => {
+      consultarInadimplencia.mockReturnValue(false);
+
+      const resultado = solicitarCartao("João Silva", 18, CPF, 3000);
+
+      expect(consultarInadimplencia).toHaveBeenCalledTimes(1);
+      expect(resultado).toEqual({
+        nome: "João Silva",
+        modalidade: "Padrão",
+        limite: 1500,
+        motivo: "Solicitação aprovada"
+      });
+    });
   });
 
   // ==========================================
