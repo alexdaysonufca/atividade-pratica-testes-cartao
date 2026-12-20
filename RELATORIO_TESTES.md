@@ -1,5 +1,10 @@
 # Relatório de Testes Automatizados - GRUPO 11
 
+[![Avaliação dos Testes Automatizados][selo-ci]][workflow-ci]
+
+[selo-ci]: https://github.com/alexdaysonufca/atividade-pratica-testes-cartao/actions/workflows/testes.yml/badge.svg
+[workflow-ci]: https://github.com/alexdaysonufca/atividade-pratica-testes-cartao/actions/workflows/testes.yml
+
 ## Identificação
 
 | Campo | Valor |
