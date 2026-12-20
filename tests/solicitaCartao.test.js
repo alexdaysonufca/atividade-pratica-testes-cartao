@@ -389,9 +389,7 @@ describe("solicitarCartao", () => {
 
       expect(jest.isMockFunction(consultarInadimplencia)).toBe(true);
       expect(consultarInadimplencia).toHaveBeenCalledTimes(20);
-      expect(modalidades.every((modalidade) => modalidade === "Premium")).toBe(
-        true
-      );
+      expect(modalidades).toEqual(Array(20).fill("Premium"));
     });
   });
 });
