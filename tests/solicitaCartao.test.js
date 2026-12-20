@@ -199,10 +199,40 @@ describe("solicitarCartao", () => {
   // ==========================================
 
   describe("D. Retorno da função", () => {
-    test.todo(
-      "[CT-13] deve retornar os campos nome, modalidade, limite e motivo"
-    );
-    test.todo("[CT-14] deve remover os espaços do início e do final do nome");
+    test("[CT-13] deve retornar os campos nome, modalidade, limite e motivo", () => {
+      consultarInadimplencia.mockReturnValue(false);
+
+      const resultado = solicitarCartao("Fernanda Silva", 30, CPF, 5000);
+
+      // Exatamente as 4 chaves exigidas, sem campos ausentes ou extras.
+      expect(Object.keys(resultado).sort()).toEqual([
+        "limite",
+        "modalidade",
+        "motivo",
+        "nome"
+      ]);
+      // Tipo esperado de cada campo.
+      expect(resultado).toEqual({
+        nome: expect.any(String),
+        modalidade: expect.any(String),
+        limite: expect.any(Number),
+        motivo: expect.any(String)
+      });
+    });
+
+    test("[CT-14] deve remover os espaços do início e do final do nome", () => {
+      consultarInadimplencia.mockReturnValue(false);
+
+      const resultado = solicitarCartao("  Ana Lima  ", 30, CPF, 3000);
+
+      expect(resultado.nome).toBe("Ana Lima");
+      expect(resultado).toEqual({
+        nome: "Ana Lima",
+        modalidade: "Padrão",
+        limite: 1500,
+        motivo: "Solicitação aprovada"
+      });
+    });
   });
 
   // ==========================================
