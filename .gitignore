@@ -1,0 +1,8 @@
+# Dependências instaladas pelo npm
+node_modules/
+
+# Relatórios de cobertura gerados pelo Jest
+coverage/
+
+# Ambiente virtual Python local
+.venv/
