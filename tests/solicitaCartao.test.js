@@ -128,19 +128,70 @@ describe("solicitarCartao", () => {
   // ==========================================
 
   describe("C. Análise da renda", () => {
-    test.todo(
-      "[CT-08] deve reprovar cliente adimplente com renda inferior a R$ 1.500"
-    );
-    test.todo(
-      "[CT-09] deve aprovar o cartão Padrão com renda igual a R$ 1.500"
-    );
-    test.todo("[CT-10] deve aprovar o cartão Padrão com renda de R$ 4.999,99");
-    test.todo(
-      "[CT-11] deve aprovar o cartão Premium com renda igual a R$ 5.000"
-    );
-    test.todo(
-      "[CT-12] deve aprovar o cartão Premium com renda superior a R$ 5.000"
-    );
+    test("[CT-08] deve reprovar cliente adimplente com renda inferior a R$ 1.500", () => {
+      consultarInadimplencia.mockReturnValue(false);
+
+      const resultado = solicitarCartao("Pedro Lima", 25, CPF, 1499.99);
+
+      expect(resultado).toEqual({
+        nome: "Pedro Lima",
+        modalidade: "Não aprovado",
+        limite: 0,
+        motivo: "Renda insuficiente"
+      });
+    });
+
+    test("[CT-09] deve aprovar o cartão Padrão com renda igual a R$ 1.500", () => {
+      consultarInadimplencia.mockReturnValue(false);
+
+      const resultado = solicitarCartao("Ana Costa", 28, CPF, 1500);
+
+      expect(resultado).toEqual({
+        nome: "Ana Costa",
+        modalidade: "Padrão",
+        limite: 1500,
+        motivo: "Solicitação aprovada"
+      });
+    });
+
+    test("[CT-10] deve aprovar o cartão Padrão com renda de R$ 4.999,99", () => {
+      consultarInadimplencia.mockReturnValue(false);
+
+      const resultado = solicitarCartao("Carlos Alves", 35, CPF, 4999.99);
+
+      expect(resultado).toEqual({
+        nome: "Carlos Alves",
+        modalidade: "Padrão",
+        limite: 1500,
+        motivo: "Solicitação aprovada"
+      });
+    });
+
+    test("[CT-11] deve aprovar o cartão Premium com renda igual a R$ 5.000", () => {
+      consultarInadimplencia.mockReturnValue(false);
+
+      const resultado = solicitarCartao("Juliana Reis", 40, CPF, 5000);
+
+      expect(resultado).toEqual({
+        nome: "Juliana Reis",
+        modalidade: "Premium",
+        limite: 10000,
+        motivo: "Solicitação aprovada"
+      });
+    });
+
+    test("[CT-12] deve aprovar o cartão Premium com renda superior a R$ 5.000", () => {
+      consultarInadimplencia.mockReturnValue(false);
+
+      const resultado = solicitarCartao("Roberto Dias", 45, CPF, 8000);
+
+      expect(resultado).toEqual({
+        nome: "Roberto Dias",
+        modalidade: "Premium",
+        limite: 10000,
+        motivo: "Solicitação aprovada"
+      });
+    });
   });
 
   // ==========================================
