@@ -5,7 +5,9 @@
   "main": "src/solicitaCartao.js",
   "scripts": {
     "test": "jest",
-    "format:check": "prettier --check \"src/**/*.js\" \"tests/**/*.js\""
+    "test:coverage": "jest --coverage",
+    "format:check": "prettier --check \"src/**/*.js\" \"tests/**/*.js\"",
+    "format": "prettier --write \"src/**/*.js\" \"tests/**/*.js\""
   },
   "devDependencies": {
     "jest": "^29.7.0",
