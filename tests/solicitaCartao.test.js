@@ -83,13 +83,44 @@ describe("solicitarCartao", () => {
   // ==========================================
 
   describe("B. Consulta de inadimplência", () => {
-    test.todo("[CT-05] deve negar a solicitação de cliente inadimplente");
-    test.todo(
-      "[CT-06] deve encaminhar o CPF informado para a consulta de inadimplência"
-    );
-    test.todo(
-      "[CT-07] deve negar o cartão Premium quando o cliente for inadimplente"
-    );
+    test("[CT-05] deve negar a solicitação de cliente inadimplente", () => {
+      consultarInadimplencia.mockReturnValue(true);
+
+      const resultado = solicitarCartao("Maria Souza", 30, CPF, 3000);
+
+      expect(consultarInadimplencia).toHaveBeenCalledTimes(1);
+      expect(resultado).toEqual({
+        nome: "Maria Souza",
+        modalidade: "Não aprovado",
+        limite: 0,
+        motivo: "Cliente possui inadimplência"
+      });
+    });
+
+    test("[CT-06] deve encaminhar o CPF informado para a consulta de inadimplência", () => {
+      // CPF diferente do padrão, para provar que o valor recebido é repassado.
+      const cpfInformado = "98765432100";
+      consultarInadimplencia.mockReturnValue(false);
+
+      solicitarCartao("Maria Souza", 30, cpfInformado, 3000);
+
+      expect(consultarInadimplencia).toHaveBeenCalledTimes(1);
+      expect(consultarInadimplencia).toHaveBeenCalledWith(cpfInformado);
+    });
+
+    test("[CT-07] deve negar o cartão Premium quando o cliente for inadimplente", () => {
+      consultarInadimplencia.mockReturnValue(true);
+
+      const resultado = solicitarCartao("Carlos Alves", 45, CPF, 10000);
+
+      expect(resultado.modalidade).not.toBe("Premium");
+      expect(resultado).toEqual({
+        nome: "Carlos Alves",
+        modalidade: "Não aprovado",
+        limite: 0,
+        motivo: "Cliente possui inadimplência"
+      });
+    });
   });
 
   // ==========================================
