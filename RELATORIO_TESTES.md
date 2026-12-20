@@ -4,6 +4,11 @@
 
 | Campo | Valor |
 | --- | --- |
+| Instituição | Universidade Federal do Cariri (UFCA) |
+| Curso | Análise e Desenvolvimento de Sistemas |
+| Disciplina | Segurança, Testes e Validação de Sistemas |
+| Professor | Rodolfo Alves de Oliveira |
+| Data | 20/12/2026 |
 | Grupo | GRUPO 11 |
 | Integrantes | Antonio Alex Dayson Tomaz; Maria Alexsandra Tomaz |
 | Sistema sob teste | `solicitarCartao()` em `src/solicitaCartao.js` |
