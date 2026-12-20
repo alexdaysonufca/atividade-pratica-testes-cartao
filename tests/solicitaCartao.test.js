@@ -240,13 +240,158 @@ describe("solicitarCartao", () => {
   // ==========================================
 
   describe("E. Cenários complementares de robustez", () => {
-    test.todo("[CE-01] deve rejeitar idades abaixo do mínimo e frações de 18");
-    test.todo("[CE-02] deve rejeitar idades de tipos inválidos");
-    test.todo("[CE-03] deve aplicar a faixa correta logo acima dos limites");
-    test.todo("[CE-04] deve reprovar rendas zeradas ou negativas");
-    test.todo("[CE-05] deve remover espaços do nome em todas as saídas");
-    test.todo("[CE-06] deve priorizar a inadimplência sobre a renda");
-    test.todo("[CE-07] deve consultar cada CPF isoladamente");
-    test.todo("[CE-08] deve substituir a consulta real por uma função mock");
+    test.each([0, -1, 17.99])(
+      "[CE-01] deve rejeitar a idade %p, abaixo do mínimo ou fração de 18",
+      (idade) => {
+        expect(() => solicitarCartao("João Silva", idade, CPF, 5000)).toThrow(
+          /^Idade inválida$/
+        );
+        expect(consultarInadimplencia).not.toHaveBeenCalled();
+      }
+    );
+
+    // "18" é o caso mais incisivo: "18" < 18 resulta em false no JavaScript,
+    // então somente Number.isInteger impede que a solicitação prossiga.
+    test.each(["18", "25", NaN, null, undefined])(
+      "[CE-02] deve rejeitar a idade %p por não ser um número inteiro",
+      (idade) => {
+        expect(() => solicitarCartao("João Silva", idade, CPF, 5000)).toThrow(
+          /^Idade inválida$/
+        );
+        expect(consultarInadimplencia).not.toHaveBeenCalled();
+      }
+    );
+
+    test.each([
+      [1500.01, "Padrão", 1500],
+      [5000.01, "Premium", 10000]
+    ])(
+      "[CE-03] deve classificar a renda %p como %s com limite de %p",
+      (renda, modalidade, limite) => {
+        consultarInadimplencia.mockReturnValue(false);
+
+        const resultado = solicitarCartao("Ana Costa", 28, CPF, renda);
+
+        expect(resultado).toEqual({
+          nome: "Ana Costa",
+          modalidade,
+          limite,
+          motivo: "Solicitação aprovada"
+        });
+      }
+    );
+
+    test.each([0, -100])(
+      "[CE-04] deve reprovar por renda insuficiente a renda %p",
+      (renda) => {
+        consultarInadimplencia.mockReturnValue(false);
+
+        const resultado = solicitarCartao("Pedro Lima", 25, CPF, renda);
+
+        expect(resultado).toEqual({
+          nome: "Pedro Lima",
+          modalidade: "Não aprovado",
+          limite: 0,
+          motivo: "Renda insuficiente"
+        });
+      }
+    );
+
+    test.each([
+      {
+        saida: "inadimplência",
+        inadimplente: true,
+        renda: 8000,
+        modalidade: "Não aprovado",
+        motivo: "Cliente possui inadimplência"
+      },
+      {
+        saida: "renda insuficiente",
+        inadimplente: false,
+        renda: 1000,
+        modalidade: "Não aprovado",
+        motivo: "Renda insuficiente"
+      },
+      {
+        saida: "cartão Padrão",
+        inadimplente: false,
+        renda: 3000,
+        modalidade: "Padrão",
+        motivo: "Solicitação aprovada"
+      },
+      {
+        saida: "cartão Premium",
+        inadimplente: false,
+        renda: 8000,
+        modalidade: "Premium",
+        motivo: "Solicitação aprovada"
+      }
+    ])(
+      "[CE-05] deve remover espaços, tabulações e quebras de linha do nome na saída de $saida",
+      ({ inadimplente, renda, modalidade, motivo }) => {
+        consultarInadimplencia.mockReturnValue(inadimplente);
+
+        const resultado = solicitarCartao(
+          "\t  Beatriz Rocha \n",
+          30,
+          CPF,
+          renda
+        );
+
+        expect(resultado.nome).toBe("Beatriz Rocha");
+        // Confirma que o caso percorreu a saída indicada no nome do teste.
+        expect(resultado).toMatchObject({ modalidade, motivo });
+      }
+    );
+
+    test("[CE-06] deve priorizar a inadimplência sobre a renda insuficiente", () => {
+      consultarInadimplencia.mockReturnValue(true);
+
+      const resultado = solicitarCartao("Lucas Prado", 22, CPF, 1000);
+
+      expect(resultado).toEqual({
+        nome: "Lucas Prado",
+        modalidade: "Não aprovado",
+        limite: 0,
+        motivo: "Cliente possui inadimplência"
+      });
+    });
+
+    test("[CE-07] deve consultar cada CPF isoladamente em chamadas sucessivas", () => {
+      const cpfInadimplente = "11111111111";
+      const cpfAdimplente = "22222222222";
+      consultarInadimplencia
+        .mockReturnValueOnce(true)
+        .mockReturnValueOnce(false);
+
+      const primeiro = solicitarCartao("Rita Gomes", 33, cpfInadimplente, 6000);
+      const segundo = solicitarCartao("Davi Nunes", 41, cpfAdimplente, 6000);
+
+      expect(consultarInadimplencia).toHaveBeenCalledTimes(2);
+      expect(consultarInadimplencia).toHaveBeenNthCalledWith(
+        1,
+        cpfInadimplente
+      );
+      expect(consultarInadimplencia).toHaveBeenNthCalledWith(2, cpfAdimplente);
+      expect(primeiro.motivo).toBe("Cliente possui inadimplência");
+      expect(segundo.modalidade).toBe("Premium");
+    });
+
+    test("[CE-08] deve substituir a consulta real por uma função mock determinística", () => {
+      consultarInadimplencia.mockReturnValue(false);
+
+      // A função real sorteia inadimplência em cerca de 30% das chamadas;
+      // com o mock, 20 solicitações seguidas produzem sempre o mesmo resultado.
+      const modalidades = Array.from(
+        { length: 20 },
+        () => solicitarCartao("Paula Freitas", 29, CPF, 8000).modalidade
+      );
+
+      expect(jest.isMockFunction(consultarInadimplencia)).toBe(true);
+      expect(consultarInadimplencia).toHaveBeenCalledTimes(20);
+      expect(modalidades.every((modalidade) => modalidade === "Premium")).toBe(
+        true
+      );
+    });
   });
 });
